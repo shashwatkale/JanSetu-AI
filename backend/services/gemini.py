@@ -3,7 +3,10 @@ import json
 from google import genai
 from google.genai import types
 from dotenv import load_dotenv
-from services.image_caption import generate_caption
+# from services.image_caption import generate_caption
+from services.optimized_caption import generate_caption
+
+
 
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
@@ -91,7 +94,7 @@ def analyze_image(image_path: str, description: str = "", location: str = "", us
                 blip_caption=blip_caption,
                 user_severity=user_severity or "Not specified",
                 description=description or "none",
-                location=location or "unspecified",
+                location=location,
             ),
         ]
     )

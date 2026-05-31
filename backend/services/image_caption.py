@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from PIL import Image
 
@@ -9,8 +10,10 @@ def _load_model():
     global _model_loaded, _processor, _model
     try:
         from transformers import BlipProcessor, BlipForConditionalGeneration
-        _processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
-        _model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base")
+        # Set HF token if available
+        token = os.getenv('HF_TOKEN')
+        _processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base", token=token)
+        _model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base", token=token)
         _model_loaded = True
     except Exception:
         _model_loaded = False
@@ -28,7 +31,7 @@ def generate_caption(image_path: str) -> str:
         try:
             image = Image.open(image_path).convert("RGB")
             inputs = _processor(images=image, return_tensors="pt")
-            out = _model.generate(**inputs)
+            out = _model.generate(**inputs, max_new_tokens=20, do_sample=False)
             caption = _processor.decode(out[0], skip_special_tokens=True)
             return caption
         except Exception:
