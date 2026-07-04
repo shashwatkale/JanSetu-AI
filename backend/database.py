@@ -6,35 +6,24 @@ from sqlalchemy import (
     String,
     Text,
     DateTime,
-    ForeignKey,
 )
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker, relationship
+from sqlalchemy.orm import sessionmaker
 import os
+
+from auth_models import Base
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "jan_setu.db")
 SQLALCHEMY_DATABASE_URL = f"sqlite:///{DB_PATH}"
 
 engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-Base = declarative_base()
-
-
-class User(Base):
-    __tablename__ = "users"
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, nullable=True)
-    email = Column(String, nullable=True)
-    phone = Column(String, nullable=True)
-    role = Column(String, default="citizen")
-    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class Complaint(Base):
     __tablename__ = "complaints"
     id = Column(Integer, primary_key=True, index=True)
     complaint_id = Column(String, unique=True, index=True)
-    user_id = Column(Integer, nullable=True)
+    user_id = Column(String(36), nullable=True)
     image_path = Column(String)
     description = Column(Text, nullable=True)
     location = Column(String, nullable=True)
@@ -60,6 +49,9 @@ class ComplaintStatusLog(Base):
 
 
 def init_db():
+    if engine.url.drivername == "sqlite":
+        Base.metadata.drop_all(bind=engine)
+
     Base.metadata.create_all(bind=engine)
 
 

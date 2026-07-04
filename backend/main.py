@@ -10,6 +10,7 @@ import uuid
 
 from database import init_db, SessionLocal, Complaint, ComplaintStatusLog
 from services.gemini import analyze_image
+from auth_routes import router as auth_router
 
 
 @asynccontextmanager
@@ -21,6 +22,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="JanSetu AI - Complaint Routing MVP", lifespan=lifespan)
+
+app.include_router(auth_router)
 
 app.add_middleware(
     CORSMiddleware,
