@@ -5,7 +5,7 @@ from google.auth.transport import requests
 from google.oauth2 import id_token
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from auth_models import User
+from db.models import User
 from auth_utils import get_password_hash
 import logging
 

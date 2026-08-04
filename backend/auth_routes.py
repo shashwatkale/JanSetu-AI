@@ -6,7 +6,7 @@ import logging
 from datetime import datetime, timedelta
 
 from database import get_db
-from auth_models import User, EmailVerificationToken, PasswordResetToken, AuditLog
+from db.models import User, EmailVerificationToken, PasswordResetToken, AuditLog
 from auth_schemas import (
     UserRegistration, UserLogin, GoogleLogin, UserResponse, Token,
     RefreshTokenRequest, ForgotPassword, ResetPassword, ChangePassword,

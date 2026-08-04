@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timedelta
 from collections import defaultdict
 from functools import wraps
-from auth_models import User
+from db.models import User
 from auth_utils import jwt_manager, SecurityManager
 from database import get_db
 import logging

@@ -8,7 +8,7 @@ from jose import JWTError, jwt as jose_jwt
 from passlib.context import CryptContext
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from auth_models import User, RefreshToken, AuditLog
+from db.models import User, RefreshToken, AuditLog
 
 # Password hashing
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")

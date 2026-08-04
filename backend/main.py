@@ -79,8 +79,13 @@ async def submit_complaint(payload: dict):
 
     db = SessionLocal()
     try:
+        print("[submit_complaint] Starting submission")
+        print(f"[submit_complaint] payload keys: {list(payload.keys())}")
+
         # generate complaint_id
         cid = f"JS-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6]}"
+        print(f"[submit_complaint] generated complaint_id: {cid}")
+
         comp = Complaint(
             complaint_id=cid,
             user_id=payload.get("user_id"),
@@ -95,22 +100,30 @@ async def submit_complaint(payload: dict):
             recommended_action=payload.get("recommended_action"),
             status="Submitted",
         )
+        print("[submit_complaint] adding complaint object to DB")
         db.add(comp)
+        print("[submit_complaint] committing complaint")
         db.commit()
+        print("[submit_complaint] refreshing complaint")
         db.refresh(comp)
 
         # add initial log
+        print("[submit_complaint] adding status log")
         log = ComplaintStatusLog(complaint_id=comp.id, status="Submitted", remarks="", updated_by=str(payload.get("user_id")))
         db.add(log)
         db.commit()
 
         return {"complaint_id": cid, "status": "Submitted", "message": "Complaint submitted successfully"}
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Failed to submit complaint: {e}")
     finally:
         db.close()
 
 
 @app.get("/api/complaints/user/{user_id}")
-def get_user_complaints(user_id: int):
+def get_user_complaints(user_id: str):
     db = SessionLocal()
     try:
         rows = db.query(Complaint).filter(Complaint.user_id == user_id).all()
