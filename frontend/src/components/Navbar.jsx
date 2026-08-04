@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Menu, X, ArrowRight, Zap } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
 
 const links = [
   { label: 'How it Works', href: '/how-it-works' },
@@ -10,10 +11,16 @@ const links = [
 ]
 
 export default function Navbar() {
-  const [open, setOpen]   = useState(false)
-  const { pathname }      = useLocation()
+  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  const { isAuthenticated, logout } = useAuth()
 
   const isActive = (href) => pathname === href
+
+  const handleLogout = async () => {
+    await logout()
+    setOpen(false)
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/80 backdrop-blur-xl">
@@ -45,6 +52,21 @@ export default function Navbar() {
 
         {/* Desktop CTA */}
         <div className="hidden items-center gap-2 lg:flex">
+          {isAuthenticated ? (
+            <button
+              onClick={handleLogout}
+              className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              Logout
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+              Login
+            </Link>
+          )}
           <Link
             to="/new"
             className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-emerald-200 transition hover:bg-emerald-700"
@@ -77,6 +99,22 @@ export default function Navbar() {
               {l.label}
             </Link>
           ))}
+          {isAuthenticated ? (
+            <button
+              onClick={handleLogout}
+              className="mt-2 flex w-full items-center justify-center rounded-full border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Logout
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="mt-2 flex w-full items-center justify-center rounded-full border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              onClick={() => setOpen(false)}
+            >
+              Login
+            </Link>
+          )}
           <Link
             to="/new"
             className="mt-2 flex w-full items-center justify-center rounded-full bg-emerald-600 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"

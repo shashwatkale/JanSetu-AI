@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -9,8 +10,20 @@ import uuid
 
 from database import init_db, SessionLocal, Complaint, ComplaintStatusLog
 from services.gemini import analyze_image
+from auth_routes import router as auth_router
 
-app = FastAPI(title="JanSetu AI - Complaint Routing MVP")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    init_db()
+    yield
+    # Shutdown
+
+
+app = FastAPI(title="JanSetu AI - Complaint Routing MVP", lifespan=lifespan)
+
+app.include_router(auth_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -23,11 +36,6 @@ app.add_middleware(
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-
-
-@app.on_event("startup")
-def startup_event():
-    init_db()
 
 
 def save_upload(file: UploadFile) -> str:
@@ -71,8 +79,13 @@ async def submit_complaint(payload: dict):
 
     db = SessionLocal()
     try:
+        print("[submit_complaint] Starting submission")
+        print(f"[submit_complaint] payload keys: {list(payload.keys())}")
+
         # generate complaint_id
         cid = f"JS-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6]}"
+        print(f"[submit_complaint] generated complaint_id: {cid}")
+
         comp = Complaint(
             complaint_id=cid,
             user_id=payload.get("user_id"),
@@ -87,22 +100,30 @@ async def submit_complaint(payload: dict):
             recommended_action=payload.get("recommended_action"),
             status="Submitted",
         )
+        print("[submit_complaint] adding complaint object to DB")
         db.add(comp)
+        print("[submit_complaint] committing complaint")
         db.commit()
+        print("[submit_complaint] refreshing complaint")
         db.refresh(comp)
 
         # add initial log
+        print("[submit_complaint] adding status log")
         log = ComplaintStatusLog(complaint_id=comp.id, status="Submitted", remarks="", updated_by=str(payload.get("user_id")))
         db.add(log)
         db.commit()
 
         return {"complaint_id": cid, "status": "Submitted", "message": "Complaint submitted successfully"}
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Failed to submit complaint: {e}")
     finally:
         db.close()
 
 
 @app.get("/api/complaints/user/{user_id}")
-def get_user_complaints(user_id: int):
+def get_user_complaints(user_id: str):
     db = SessionLocal()
     try:
         rows = db.query(Complaint).filter(Complaint.user_id == user_id).all()
@@ -179,3 +200,8 @@ def update_complaint_status(complaint_id: int, payload: dict):
             raise HTTPException(status_code=400, detail="Missing status field")
     finally:
         db.close()
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="0.0.0.0", port=8000)
